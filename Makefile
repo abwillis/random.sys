@@ -26,6 +26,7 @@ DRV32LIB  = $(DRV32)\Drv32.lib
 KEELIB    = $(MINIDDK)\base32\lib\kee.lib
 
 CC   = wcc386
+AS   = wasm
 LINK = wlink
 
 INC_R0 = -i=include -i=os2 -i=$(DRV32_H) -i=$(MINIDDK_32H) -i=$(MINIDDK_H) -i=$(OS2TK_H) -i=$(WATCOM_H)
@@ -56,18 +57,21 @@ obj\r0_rnd_strat.obj: os2\rnd_d32_strat.c include\rnd_pool.h .AUTODEPEND
     $(CC) $(CF_R0) -fo=$@ os2\rnd_d32_strat.c
 obj\r0_rnd_strat_u.obj: os2\rnd_d32_strat.c include\rnd_pool.h .AUTODEPEND
     $(CC) $(CF_R0) -dRND_URANDOM -fo=$@ os2\rnd_d32_strat.c
+obj\rnd_xhdr.obj: os2\rnd_xhdr.asm
+    $(AS) -q -fo=$@ os2\rnd_xhdr.asm
 
-build\RANDOM.SYS: obj\r0_rnd_strat.obj obj\r0_rnd_pool.obj makefile
+build\RANDOM.SYS: obj\rnd_xhdr.obj obj\r0_rnd_strat.obj obj\r0_rnd_pool.obj makefile
     @%create obj\random.lnk
     @%append obj\random.lnk name $@
     @%append obj\random.lnk format os2 lx physdevice
     @%append obj\random.lnk option mixed1632,nostub,align=4
     @%append obj\random.lnk option verbose,caseexact,eliminate,nodefaultlibs
     @%append obj\random.lnk option quiet,map=build\RANDOM.map,internalrelocs
-    @%append obj\random.lnk option description 'RANDOM$ ChaCha20 random device'
+    @%append obj\random.lnk option description 'RANDOM$$ ChaCha20 random device'
     @%append obj\random.lnk segment _TEXT PRELOAD CONFORMING IOPL DYNAMIC
     @%append obj\random.lnk segment TYPE DATA SHARED
     @%append obj\random.lnk file $(DRV32LIB)(header)
+    @%append obj\random.lnk file obj\rnd_xhdr.obj
     @%append obj\random.lnk file obj\r0_rnd_strat.obj
     @%append obj\random.lnk file obj\r0_rnd_pool.obj
     @%append obj\random.lnk library $(DRV32LIB)
@@ -75,17 +79,18 @@ build\RANDOM.SYS: obj\r0_rnd_strat.obj obj\r0_rnd_pool.obj makefile
     @%append obj\random.lnk libpath $(OS2TK)\lib
     $(LINK) @obj\random.lnk
 
-build\URANDOM.SYS: obj\r0_rnd_strat_u.obj obj\r0_rnd_pool.obj makefile
+build\URANDOM.SYS: obj\rnd_xhdr.obj obj\r0_rnd_strat_u.obj obj\r0_rnd_pool.obj makefile
     @%create obj\urandom.lnk
     @%append obj\urandom.lnk name $@
     @%append obj\urandom.lnk format os2 lx physdevice
     @%append obj\urandom.lnk option mixed1632,nostub,align=4
     @%append obj\urandom.lnk option verbose,caseexact,eliminate,nodefaultlibs
     @%append obj\urandom.lnk option quiet,map=build\URANDOM.map,internalrelocs
-    @%append obj\urandom.lnk option description 'URANDOM$ ChaCha20 random device'
+    @%append obj\urandom.lnk option description 'URANDOM$$ ChaCha20 random device'
     @%append obj\urandom.lnk segment _TEXT PRELOAD CONFORMING IOPL DYNAMIC
     @%append obj\urandom.lnk segment TYPE DATA SHARED
     @%append obj\urandom.lnk file $(DRV32LIB)(header)
+    @%append obj\urandom.lnk file obj\rnd_xhdr.obj
     @%append obj\urandom.lnk file obj\r0_rnd_strat_u.obj
     @%append obj\urandom.lnk file obj\r0_rnd_pool.obj
     @%append obj\urandom.lnk library $(DRV32LIB)
